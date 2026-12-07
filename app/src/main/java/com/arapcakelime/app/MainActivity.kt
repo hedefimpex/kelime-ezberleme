@@ -386,7 +386,11 @@ class MainActivity : Activity() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, if (w.arapcaMi) 24f else 19f)
                 textDirection = View.TEXT_DIRECTION_LTR
             }
-            row.findViewWithTag<TextView>("o").text = w.okunus
+            row.findViewWithTag<TextView>("o").text = when {
+                Prefs.isLearned(this@MainActivity, w) -> "${w.okunus}  •  ✓ Öğrendim"
+                Prefs.isMore(this@MainActivity, w) -> "${w.okunus}  •  ★ Daha fazla"
+                else -> w.okunus
+            }
             row.findViewWithTag<TextView>("t").text = w.turkce
             return row
         }

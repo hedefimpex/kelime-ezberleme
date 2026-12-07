@@ -11,8 +11,8 @@ android {
         applicationId = "com.arapcakelime.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "3.0.1"
+        versionCode = 14
+        versionName = "3.1"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 

@@ -31,6 +31,8 @@ class WordActivity : Activity() {
     private lateinit var tvOk: TextView
     private lateinit var tvTr: TextView
     private var current = -1
+    private lateinit var cbLearned: LinearLayout
+    private lateinit var cbMore: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +67,8 @@ class WordActivity : Activity() {
         tvAr.text = w.kelime
         tvOk.text = w.okunus
         tvTr.text = w.turkce
+        styleCheck(cbLearned, Prefs.isLearned(this, w), "#5FD3A6", "#2FB68A")
+        styleCheck(cbMore, Prefs.isMore(this, w), "#8E7BFF", "#6C63FF")
     }
 
     // ---------- Arayüz ----------
@@ -151,7 +155,26 @@ class WordActivity : Activity() {
             isFocusable = true
             setOnClickListener { finish() }
         }
-        content.addView(ok, LinearLayout.LayoutParams(mw, 54.dp()).apply { topMargin = 22.dp() })
+        // Öğrendim / Daha fazla göster
+        val checks = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        cbLearned = checkBox("Öğrendim") {
+            if (current < 0) return@checkBox
+            val w = Words.all[current]
+            Prefs.setLearned(this, w, !Prefs.isLearned(this, w))
+            render(current)
+            if (Prefs.isLearned(this, w)) android.widget.Toast.makeText(this, "Bu kelime bir daha gösterilmeyecek", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        cbMore = checkBox("Daha fazla göster") {
+            if (current < 0) return@checkBox
+            val w = Words.all[current]
+            Prefs.setMore(this, w, !Prefs.isMore(this, w))
+            render(current)
+        }
+        checks.addView(cbLearned, LinearLayout.LayoutParams(0, wc, 1f))
+        checks.addView(cbMore, LinearLayout.LayoutParams(0, wc, 1f).apply { marginStart = 10.dp() })
+        content.addView(checks, LinearLayout.LayoutParams(mw, wc).apply { topMargin = 14.dp() })
+
+        content.addView(ok, LinearLayout.LayoutParams(mw, 54.dp()).apply { topMargin = 18.dp() })
 
         // "Başka kelime? Sonraki"
         val next = TextView(this).apply {
@@ -211,6 +234,45 @@ class WordActivity : Activity() {
         col.addView(value)
         box.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = 18.dp() })
         return box
+    }
+
+    /** Tik kutusu: solda kare işaret, sağda yazı. */
+    private fun checkBox(label: String, onClick: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(12.dp(), 12.dp(), 10.dp(), 12.dp())
+            background = GradientDrawable().apply {
+                cornerRadius = 16.dp().toFloat()
+                setColor(Color.parseColor("#B3FFFFFF"))
+                setStroke(2, Color.parseColor("#E6E3F6"))
+            }
+            isClickable = true
+            setOnClickListener { onClick() }
+            val box = FrameLayout(this@WordActivity).apply { tag = "box" }
+            box.addView(TextView(this@WordActivity).apply {
+                tag = "tick"; text = "✓"; gravity = Gravity.CENTER
+                setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+            }, FrameLayout.LayoutParams(-1, -1))
+            addView(box, LinearLayout.LayoutParams(24.dp(), 24.dp()))
+            addView(TextView(this@WordActivity).apply {
+                text = label
+                setTextColor(Color.parseColor("#1C1C28"))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                maxLines = 2
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = 10.dp() })
+        }
+
+    private fun styleCheck(cb: LinearLayout, checked: Boolean, c1: String, c2: String) {
+        val box = cb.findViewWithTag<FrameLayout>("box")
+        box.background = if (checked) GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor(c1), Color.parseColor(c2))).apply { cornerRadius = 7.dp().toFloat() }
+        else GradientDrawable().apply {
+            cornerRadius = 7.dp().toFloat(); setColor(Color.WHITE); setStroke(2.dp(), Color.parseColor("#C9C6E4"))
+        }
+        box.findViewWithTag<TextView>("tick").visibility = if (checked) View.VISIBLE else View.INVISIBLE
+        (cb.background as? GradientDrawable)?.setStroke(2, Color.parseColor(if (checked) c2 else "#E6E3F6"))
     }
 
     companion object {
